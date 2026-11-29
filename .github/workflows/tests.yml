@@ -26,8 +26,8 @@ jobs:
           cache: false
       - name: SDK плагинов и splify2
         env:
-          SDK_REF: ${{ vars.PLUGIN_SDK_REF || 'main' }}
-          SPLIFY2_REF: ${{ vars.SPLIFY2_REF || 'main' }}
+          SDK_REF: ${{ vars.PLUGIN_SDK_REF || 'release/2.2.0' }}
+          SPLIFY2_REF: ${{ vars.SPLIFY2_REF || 'release/26.11.7' }}
         run: |
           set -eu
           git clone -q --depth 1 --branch "$SDK_REF" https://github.com/splify2/plugin-sdk "$GITHUB_WORKSPACE/../plugin-sdk"
