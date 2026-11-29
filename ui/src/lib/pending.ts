@@ -682,9 +682,9 @@ class PendingStore {
         }
     }
 
-    async apply() {
+    async apply(force = false) {
         /* Применяет роутер: дописать несохранённое, попросить применить сейчас и следить. */
-        if (this.backend) {
+        if (this.backend && !force) {
             await this.flush(true, true)
             if (this.saveError !== null) {
                 this.applyFailed = true
@@ -900,6 +900,7 @@ export function usePending() {
         savedFlash: pending.savedFlash,
         applied: pending.applied,
         apply: () => void pending.apply(),
+        reapply: () => void pending.apply(true),
     }
 }
 

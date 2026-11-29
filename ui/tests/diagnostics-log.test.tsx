@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/preact'
 import { describe, expect, it, vi } from 'vitest'
 import Diagnostics from '@/components/sections/Diagnostics'
+import { pending } from '@/lib/pending'
+import { EMPTY_SPEC } from '@/lib/model'
 import { live } from './fixtures'
 
 // Журнал ядра: строки приходят из общего опроса (live.engineLog), а экран лишь просит тему.
@@ -42,5 +44,19 @@ describe('диагностика: журнал steer', () => {
     it('ответа ещё нет — «Загрузка», а не «ядро ничего не писало»', () => {
         render(<Diagnostics live={live({ diag: DIAG })} />)
         expect(screen.getByText(/Загрузка журнала/)).toBeInTheDocument()
+    })
+
+    it('ручное повторное применение выполняется и для сохранённой спеки без правок', () => {
+        const apply = vi.spyOn(pending, 'apply').mockResolvedValue(undefined)
+        const saved = pending.saved
+        pending.saved = EMPTY_SPEC
+        try {
+            render(<Diagnostics live={live({ build: { present: true, vless: true }, diag: DIAG })} />)
+            fireEvent.click(screen.getByRole('button', { name: 'Повторить применение' }))
+            expect(apply).toHaveBeenCalledWith(true)
+        } finally {
+            pending.saved = saved
+            apply.mockRestore()
+        }
     })
 })

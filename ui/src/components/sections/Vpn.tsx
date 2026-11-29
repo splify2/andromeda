@@ -1,32 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Globe, Network, ShieldCheck } from 'lucide-react'
+import { Globe, Layers, Network, ShieldCheck } from 'lucide-react'
 import { Group, ScreenHeader, TapRow } from '@/components/ui/layout'
 import IfacesPanel from '@/components/IfacesPanel'
 import VlessScreen from '@/components/VlessScreen'
 import XsteerPanel from '@/components/XsteerPanel'
 import SubsBoard from '@/components/board/SubsBoard'
+import VpnOutputs from '@/components/sections/VpnOutputs'
 import { rpc } from '@/lib/rpc'
 import { usePending } from '@/lib/pending'
-import { devList, isPart, isTunnelKind } from '@/lib/model'
+import { devList, isPart, isTunnelKind, routedOutputs } from '@/lib/model'
 import { type Live } from '@/lib/live'
 
 import { S } from '@/copy'
 /** VPN: что у роутера есть для выхода наружу.
  *
  *  Здесь только добавляем: ссылки подписок — сверху, прямо на экране (добавить, обновить,
- *  удалить, SubsBoard), под ними три входа — свои туннели, узлы и автообновление подписок,
- *  XSTEER. Какие конфигурации взять и как выбирать между ними, решает правило, в блоке «Куда»
- *  (components/board/RuleTarget.tsx): списка выходов здесь нет.
+ *  удалить, SubsBoard), под ними свои туннели, узлы подписок, XSTEER и список выходов.
+ *  Маршрут правила редактируется в блоке «Куда» (components/board/RuleTarget.tsx).
  *
  *  Экран один и в LuCI, и в приложении для компьютера (R-156). Подпункт открывается НА МЕСТЕ
  *  раздела с шапкой «← заголовок», а не отдельной вкладкой рельса. */
 
-type Screen = 'root' | 'ifaces' | 'vless' | 'xsteer'
+type Screen = 'root' | 'ifaces' | 'vless' | 'xsteer' | 'outputs'
 
 const TITLE: Record<Exclude<Screen, 'root'>, string> = {
     ifaces: S.vpn.svoiTunneli,
     vless: S.vpn.uzlyPodpisok,
     xsteer: 'XSTEER',
+    outputs: S.vpn.outputsAndGroups,
 }
 
 export default function Vpn({ live }: { live: Live }) {
@@ -48,6 +49,7 @@ export default function Vpn({ live }: { live: Live }) {
                 {screen === 'ifaces' && <IfacesPanel live={live} />}
                 {screen === 'vless' && <VlessScreen />}
                 {screen === 'xsteer' && <XsteerPanel live={live} />}
+                {screen === 'outputs' && <VpnOutputs />}
             </div>
         )
     }
@@ -84,8 +86,14 @@ export default function Vpn({ live }: { live: Live }) {
 
     return (
         <div className="space-y-4">
-            <SubsBoard />
+            <SubsBoard onOutputs={() => setScreen('outputs')} />
             <Group>
+                <TapRow
+                    icon={Layers}
+                    title={S.vpn.outputsAndGroups}
+                    subtitle={S.vpn.outputCount(routedOutputs(spec?.outputs).length)}
+                    onClick={() => setScreen('outputs')}
+                />
                 {/* «Свои туннели», а не «VPN»: строка «VPN» внутри раздела VPN не говорила,
                     что за ней — WireGuard, AmneziaWG и прочие устройства самого роутера. */}
                 <TapRow

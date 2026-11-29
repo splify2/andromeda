@@ -194,7 +194,8 @@ function DnsTarget({ spec, dns, which, label, names, log, onDns }: {
     }
     function setGroup(g: UpstreamGroup) {
         if (!cur) return
-        onDns({ ...dns, groups: { ...(dns.groups || {}), [cur]: g } })
+        const name = groupUsed(spec, dns, cur, which) ? freeName(which === 'upstream' ? 'rules' : 'other', dns) : cur
+        assign(name, { ...(dns.groups || {}), [name]: g })
     }
     const st = cur ? log?.upstreams?.find((u) => u.name === cur) : undefined
     const items: { value: TargetKind; label: string }[] = [
@@ -668,15 +669,19 @@ export default function Dns({ live, board = false }: { live?: Live; board?: bool
         /** Все запросы — списком серверов: пусто — DNS роутера, один — сервер, больше — группа. Пишется
          *  в оба назначения (`dns.other` — где ядро его умеет); прежние группы, которые больше никому
          *  не нужны, уходят. */
-        function assign(_w: 'upstream' | 'other', list: string[], base: DnsSpec, both = !split): DnsSpec {
+        function assign(source: 'upstream' | 'other', list: string[], base: DnsSpec,
+                        both = !split, mode?: UpstreamGroup['mode']): DnsSpec {
             const next: DnsSpec = { ...base, groups: { ...(base.groups || {}) } }
             const targets: ('upstream' | 'other')[] = both ? ['upstream', 'other'] : ['other']
             const olds = targets.map((w) => base[w]).filter((g): g is string => !!g && !!base.groups?.[g])
             let value: string | undefined
             if (list.length === 1) value = list[0]
             else if (list.length > 1) {
-                const g = olds[0] ?? freeName(both ? 'all' : 'other', next)
-                next.groups![g] = { servers: list, mode: base.groups?.[g]?.mode || 'failover' }
+                const previous = base[source] ?? ''
+                const privateGroup = olds.includes(previous) &&
+                    !spec!.channels.some((c) => c.dns === previous) && (both || base.upstream !== previous)
+                const g = privateGroup ? previous : freeName(both ? 'all' : 'other', next)
+                next.groups![g] = { servers: list, mode: mode ?? base.groups?.[previous]?.mode ?? 'failover' }
                 value = g
             }
             for (const w of targets) { if (value) next[w] = value; else delete next[w] }
@@ -715,6 +720,9 @@ export default function Dns({ live, board = false }: { live?: Live; board?: bool
 
         return (
             <div className="space-y-4">
+                <section className={GROUP}>
+                    <ToggleRow label={S.dns.otdelnyyDlyaPravil} on={split} onToggle={() => setSplit(!split)} />
+                </section>
                 {/* Имена под правилами — отдельным выбором, как в 26.10: DNS роутера, один сервер или несколько
                     по очереди или сразу. Свой DNS у правила (в правиле) важнее этого. */}
                 {split && (
@@ -736,9 +744,9 @@ export default function Dns({ live, board = false }: { live?: Live; board?: bool
                         {picked.length > 1 && grp && (
                             <div className="w-full sm:w-[280px]">
                                 <Segmented
-                                    label={S.dns.vseZaprosyDns}
+                                    label={split ? S.dns.dlyaOstalnyhSaytov : S.dns.vseZaprosyDns}
                                     value={grp.mode === 'race' ? 'race' : 'failover'}
-                                    onChange={(v) => setDns({ ...dns, groups: { ...(dns.groups || {}), [dns[which]!]: { ...grp, mode: v } } })}
+                                    onChange={(v) => setDns(assign(which, picked, dns, !split, v))}
                                     items={[
                                         { value: 'failover', label: S.dns.poOcheredi },
                                         { value: 'race', label: S.dns.srazuVse },
@@ -799,9 +807,6 @@ export default function Dns({ live, board = false }: { live?: Live; board?: bool
                         </button>
                     )}
                     {editing && ups[editing] && server(editing, TILE)}
-                    <div className="border-t border-border px-1 pt-1">
-                        <ToggleRow label={S.dns.otdelnyyDlyaPravil} on={split} onToggle={() => setSplit(!split)} />
-                    </div>
                 </section>
 
                 <section className={GROUP}>

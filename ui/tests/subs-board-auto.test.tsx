@@ -37,14 +37,14 @@ beforeEach(() => {
 
 describe('доска подписок: как часто роутер обновляет подписку', () => {
     it('у подписки по ссылке есть выбор периода, у вставленных ссылок — нет', async () => {
-        render(<SubsBoard />)
+        render(<SubsBoard onOutputs={vi.fn()} />)
         await screen.findByText('Панель')
         expect(screen.getAllByRole('combobox', { name: 'Обновлять' })).toHaveLength(1)
     })
 
     it('показывает период с роутера и пишет новый через sub_auto', async () => {
         disk[0].auto = 60
-        render(<SubsBoard />)
+        render(<SubsBoard onOutputs={vi.fn()} />)
         const sel = (await screen.findByRole('combobox', { name: 'Обновлять' })) as HTMLSelectElement
         expect(sel.value).toBe('60')
         await userEvent.selectOptions(sel, '1440')
@@ -55,7 +55,7 @@ describe('доска подписок: как часто роутер обнов
 
     it('период, заданный мимо страницы, показывается как есть, а не подменяется «Вручную»', async () => {
         disk[0].auto = 45
-        render(<SubsBoard />)
+        render(<SubsBoard onOutputs={vi.fn()} />)
         const sel = (await screen.findByRole('combobox', { name: 'Обновлять' })) as HTMLSelectElement
         expect(sel.value).toBe('45')
         expect(sel.selectedOptions[0].textContent).toBe('каждые 45 мин')
@@ -63,7 +63,7 @@ describe('доска подписок: как часто роутер обнов
 
     it('отказ роутера назван его словами, выбор остаётся прежним', async () => {
         disk[0].auto = 60
-        render(<SubsBoard />)
+        render(<SubsBoard onOutputs={vi.fn()} />)
         const sel = (await screen.findByRole('combobox', { name: 'Обновлять' })) as HTMLSelectElement
         await userEvent.selectOptions(sel, '30')
         await waitFor(() => expect(notify).toHaveBeenCalledWith('реже раза в 30 мин нельзя', 'error'))

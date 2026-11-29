@@ -5,6 +5,7 @@ import { Block, CardHead } from '@/components/ui/layout'
 import { blankInstall } from '@/lib/blank'
 import { type Live } from '@/lib/live'
 import { parseLog } from '@/lib/log'
+import { usePending } from '@/lib/pending'
 import { usePluginDiag } from '@/plugins/diag'
 
 import { S } from '@/copy'
@@ -23,6 +24,12 @@ import { S } from '@/copy'
 const OK_FOLD = 6
 
 export default function Diagnostics({ live, board = false }: { live: Live; board?: boolean }) {
+    const { spec, applying, reapply } = usePending()
+    const applyButton = spec && live.build?.present && !live.build.busy && (
+        <Button size="sm" variant="outline" disabled={applying || !!live.phase} onClick={reapply}>
+            {S.diagnostics.reapply}
+        </Button>
+    )
     /* Журнал движка спрашивается, ТОЛЬКО пока этот экран открыт: тему просит экран, а спрашивает
      * общий круг опроса (lib/live.ts), в том же такте, что и состояние.
      *
@@ -186,8 +193,9 @@ export default function Diagnostics({ live, board = false }: { live: Live; board
                 </section>
 
                 <section className={GROUP}>
-                    <div className="flex items-center justify-between gap-2 px-1 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
                         <h2 className="sp-sub">{S.diagnostics.logiSteer}</h2>
+                        {applyButton}
                     </div>
                     <div className={TILE}>{logBody}</div>
                 </section>
@@ -261,6 +269,7 @@ export default function Diagnostics({ live, board = false }: { live: Live; board
             <Block>
                 <CardHead
                     title={S.diagnostics.logiSteer}
+                    action={applyButton}
                 />
                 {logBody}
             </Block>

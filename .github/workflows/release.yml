@@ -95,7 +95,7 @@ jobs:
       - name: SDK плагинов и splify2
         env:
           SDK_REF: release/2.2.0
-          SPLIFY2_REF: release/26.11.6
+          SPLIFY2_REF: release/26.11.7
         run: |
           set -eu
           git clone -q --depth 1 --branch "$SDK_REF" https://github.com/splify2/plugin-sdk "$GITHUB_WORKSPACE/../plugin-sdk"

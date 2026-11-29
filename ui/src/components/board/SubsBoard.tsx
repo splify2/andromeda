@@ -21,7 +21,7 @@ import { S } from '@/copy'
 
 type Sub = Awaited<ReturnType<typeof rpc.subList>>['subs'][number]
 
-export default function SubsBoard() {
+export default function SubsBoard({ onOutputs }: { onOutputs: () => void }) {
     const [subs, setSubs] = useState<Sub[] | null>(() => (subsRemembered() as Sub[] | null))
     const [adding, setAdding] = useState(false)
 
@@ -45,7 +45,7 @@ export default function SubsBoard() {
                 )}
             </h2>
             {subs === null && <p className="px-1 text-sm text-muted-foreground">{S.vlessScreen.zagruzka}</p>}
-            {subs?.map((s) => <SubRow key={s.name} sub={s} onChanged={load} />)}
+            {subs?.map((s) => <SubRow key={s.name} sub={s} onChanged={load} onOutputs={onOutputs} />)}
             {adding
                 ? <AddCard existing={subs || []} onDone={() => { setAdding(false); void load() }} onCancel={() => setAdding(false)} />
                 : (
@@ -69,7 +69,7 @@ function sourceOf(sub: Sub): string {
     try { return new URL(sub.url).host } catch { return '' }
 }
 
-function SubRow({ sub, onChanged }: { sub: Sub; onChanged: () => void }) {
+function SubRow({ sub, onChanged, onOutputs }: { sub: Sub; onChanged: () => void; onOutputs: () => void }) {
     const [busy, setBusy] = useState('')
     const [ask, dialog] = useConfirm()
 
@@ -129,6 +129,7 @@ function SubRow({ sub, onChanged }: { sub: Sub; onChanged: () => void }) {
                 <div className="truncate text-xs text-muted-foreground">
                     {[sourceOf(sub), sub.present ? '' : S.vlessScreen.neSkachana].filter(Boolean).join(' · ')}
                 </div>
+                {!!sub.used && <div className="text-xs text-muted-foreground">{S.subsBoard.snachalaUberiteIzPravil}</div>}
             </div>
             {/* Обновление по часам есть только у подписки по ссылке: вставленные руками ссылки обновлять неоткуда. */}
             {sub.kind === 'url' && (
@@ -153,17 +154,14 @@ function SubRow({ sub, onChanged }: { sub: Sub; onChanged: () => void }) {
                     <span className="hidden sm:inline">{S.vlessScreen.obnovit}</span>
                 </Button>
             )}
-            <Button
-                variant="ghost"
-                size="sm"
-                onClick={remove}
-                disabled={!!busy || !!sub.used}
-                title={sub.used ? S.subsBoard.snachalaUberiteIzPravil : S.vlessScreen.udalit2}
-                aria-label={S.vlessScreen.udalit2}
-                className="text-destructive"
-            >
-                <Trash2 aria-hidden="true" /> <span className="hidden sm:inline">{S.vlessScreen.udalit2}</span>
-            </Button>
+            {sub.used ? (
+                <Button variant="outline" size="sm" onClick={onOutputs}>{S.subsBoard.manageOutputs}</Button>
+            ) : (
+                <Button variant="ghost" size="sm" onClick={remove} disabled={!!busy}
+                    title={S.vlessScreen.udalit2} aria-label={S.vlessScreen.udalit2} className="text-destructive">
+                    <Trash2 aria-hidden="true" /> <span className="hidden sm:inline">{S.vlessScreen.udalit2}</span>
+                </Button>
+            )}
             {dialog}
         </div>
     )

@@ -182,7 +182,8 @@ describe.skipIf(!HAVE)('кодек v2 против движка: режим ра
         const before = ruleset(v2, 'by-a.json')
         expect(before).toContain('jhash ip daddr mod 120')
         expect(before).toContain('jhash ip saddr . ip daddr mod 120')
-        expect(before).not.toContain('numgen')
+        // Тип ключа карты использует numgen inc. Сам выбор выхода должен быть хешем.
+        expect(before).not.toMatch(/\bnumgen\s+random\b/)
         const ui = decodeSpec(v2)
         expect(ui.outputs.s.by).toBe('site')
         expect(ruleset(encodeSpec(ui), 'by-b.json')).toBe(before)

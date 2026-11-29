@@ -84,4 +84,23 @@ describe('вкладка DNS — отдельный DNS для имён под �
         const d = edit.mock.calls.at(-1)![0].dns
         expect([d.upstream, d.other]).toEqual(['cloudflare', 'cloudflare'])
     })
+
+    it('изменение общего режима не меняет группу, выбранную в правиле', async () => {
+        current = {
+            ...current,
+            channels: [{ name: 'work', out: 'direct', dns: 'shared' }],
+            dns: {
+                upstreams: ups,
+                groups: { shared: { servers: ['cloudflare', 'google'], mode: 'failover' } },
+                upstream: 'shared',
+                other: 'shared',
+            },
+        } as Spec
+        render(<Dns live={live} board />)
+        fireEvent.click(await screen.findByRole('button', { name: S.dns.srazuVse }))
+        const d = edit.mock.calls.at(-1)![0].dns
+        expect(d.groups.shared.mode).toBe('failover')
+        expect(d.groups[d.upstream].mode).toBe('race')
+        expect(d.other).toBe(d.upstream)
+    })
 })
